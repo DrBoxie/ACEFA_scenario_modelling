@@ -22,24 +22,38 @@ def forw_proj(config):
     
     print("Let's get this thing on the road...\n")
     
-    output_figs = True
-    output_dfs = True
+    output_dfs = True                                                           # Suppress outputting figures and dataframes for ABC (if False) for testing purposes
     
-    parallel, nr_cores, vaccination_term, K_beta, nr_particles, ROOT, ABC_output_dir, nr_proj_per_part, output_dir = \
-        itemgetter("paral", "nr_cores", "vaccination_term", "K_beta", "nr_particles", "ROOT", "ABC_output_dir", "nr_proj_per_part", "Forw_proj_output_dir")(config)
+    parallel, nr_cores, vaccination_term, K_beta, nr_particles, ROOT, ABC_output_dir, nr_proj_per_part, output_dir, output_figs = \
+        itemgetter("paral", "nr_cores", "vaccination_term", "K_beta", "nr_particles", "ROOT", "ABC_output_dir", "nr_proj_per_part", "Forw_proj_output_dir", "output_figs")(config)
     
     if ROOT == "default":
         current_dir = os.path.dirname(os.path.abspath(__file__))
         project_dir = os.path.dirname(current_dir)
-        particle_addr = os.path.join(project_dir, ABC_output_dir)
-        output_folder_path = os.path.join(project_dir, output_dir)
+        
+        if vaccination_term == "term_1":
+            particle_addr = os.path.join(project_dir, ABC_output_dir)
+            output_folder_path = os.path.join(project_dir, output_dir)
+        elif vaccination_term == "term_2":
+            particle_addr = os.path.join(project_dir, ABC_output_dir + " term 2")
+            output_folder_path = os.path.join(project_dir, output_dir + " term 2")
+        else:
+            raise ValueError("Error: allowed values for vaccination_term are only 'term_1' or 'term_2'!")
     else:
-        particle_addr = os.path.join(ROOT, ABC_output_dir)
-        output_folder_path = os.path.join(ROOT, output_dir)
+        if vaccination_term == "term_1":
+            particle_addr = os.path.join(ROOT, ABC_output_dir)
+            output_folder_path = os.path.join(ROOT, output_dir)
+        elif vaccination_term == "term_2":
+            particle_addr = os.path.join(ROOT, ABC_output_dir + " term 2")
+            output_folder_path = os.path.join(ROOT, output_dir + " term 2")
+        else:
+            raise ValueError("Error: allowed values for vaccination_term are only 'term_1' or 'term_2'!")
+    
+    if K_beta != 0:
+        particle_addr += f" K = {K_beta}"
+        output_folder_path += f" K = {K_beta}"
     
     seed = 790202       # Used whenever multiple runs are done for each combo of particle and scenario
-    
-    # current_dir = os.path.dirname(os.path.abspath(__file__))
         
     PATH_IN = os.path.join(particle_addr, "accepted_particles.csv")
     SEED_IN = os.path.join(particle_addr, "accepted_seeds.csv")
@@ -663,7 +677,7 @@ def run_forward_proj_particle(part, seed_list, pes_phis, mid_phis, opt_phis, sce
             incidences = {k: v.copy() for k, v in empty_states.items() if k not in {"S1"}}
             
             # Run simulation
-            prev, R0_series, inc, vacc_post_inf = sim.main(params, states, incidences, rng)
+            prev, R0_series, R0_high_series, inc, vacc_post_inf = sim.main(params, states, incidences, rng)
             
             # TODO: Adjust code to export vacc post inf in an age stratified way. I already did this in the abc_code.py and in the laiv_phis.py files
             

@@ -5,9 +5,9 @@ import main_stochastic as stoc
 
 def main(params, states, incidences, rng, new_phis = False, laiv_ages = []): 
         
-    prevs, R0_series, inc, vacc_post_inf = stoc.simul(params, states, incidences, rng, new_phis = new_phis, laiv_ages = laiv_ages)
+    prevs, R0_series, R0_high_series, inc, vacc_post_inf = stoc.simul(params, states, incidences, rng, new_phis = new_phis, laiv_ages = laiv_ages)
                 
-    return prevs, R0_series, inc, vacc_post_inf
+    return prevs, R0_series, R0_high_series, inc, vacc_post_inf
 
 def init_params(term_admin_laiv = "term_1", K_beta = 0):
     

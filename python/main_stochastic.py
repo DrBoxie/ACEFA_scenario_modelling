@@ -168,7 +168,25 @@ def compute_R0(params):
     C, gamma, beta_0, beta_1, N = itemgetter("C", "gamma", "beta_0", "beta_1", "N")(params)
     
     beta = beta_0
-    # beta = beta_0 * (1 + beta_1) # uncomment when calculting R_0 with maximal transmissibility
+    gamma = gamma[0]
+    
+    N_a = N[:, np.newaxis]
+    N_b = N[np.newaxis, :]
+    
+    K = (beta / gamma) * C * (N_a / N_b)
+    
+    # R0 = max(np.linalg.eigvals(K).real)
+    R0 = np.max(np.abs(np.linalg.eigvals(K)))
+    
+    return R0
+
+def compute_high_R0(params): 
+    # This calculated R0 with the maximal value of beta during a run
+    # and assuming all the gammas are the same (I'm using the value of gamma[0])
+    
+    C, gamma, beta_0, beta_1, N = itemgetter("C", "gamma", "beta_0", "beta_1", "N")(params)
+    
+    beta = beta_0 * (1 + beta_1)
     gamma = gamma[0]
     
     N_a = N[:, np.newaxis]
@@ -192,6 +210,7 @@ def simul(params, states, incidences, rng, new_phis = False, laiv_ages = []):
     
     sols = []
     R0_series = []
+    R0_high_series = []
     vacc_post_inf_list = []
     
     # The initialisation of the run takes care of the initial conditions
@@ -200,9 +219,11 @@ def simul(params, states, incidences, rng, new_phis = False, laiv_ages = []):
     vacc_post_inf = np.zeros(nr_age, dtype=int)
     
     R0_run = []
+    R0_high_run = []
     
-    # # Calculate R0 for the day
-    R0_run.append(compute_R0(params))  
+    # # Calculate R0 and high R0 (i.e. R0 at maximal transmissibility) for the day
+    R0_run.append(compute_R0(params))
+    R0_high_run.append(compute_high_R0(params))
     
     for day in range(nr_days):
         
@@ -226,7 +247,8 @@ def simul(params, states, incidences, rng, new_phis = False, laiv_ages = []):
     
     sols.append(states)
     R0_series.append(R0_run)
+    R0_high_series.append(R0_high_run)
     vacc_post_inf_list.append(vacc_post_inf)
     
-    return sols, R0_series, incidences, vacc_post_inf_list
+    return sols, R0_series, R0_high_series, incidences, vacc_post_inf_list
      

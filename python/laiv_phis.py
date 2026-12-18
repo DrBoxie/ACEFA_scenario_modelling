@@ -21,10 +21,23 @@ def laiv_phis(config):
     if ROOT == "default":
         current_dir = os.path.dirname(os.path.abspath(__file__))
         project_dir = os.path.dirname(current_dir)
-        particle_addr = os.path.join(project_dir, ABC_output_dir)
+        
+        if vaccination_term == "term_1":
+            particle_addr = os.path.join(project_dir, ABC_output_dir)
+        elif vaccination_term == "term_2":
+            particle_addr = os.path.join(project_dir, ABC_output_dir + " term 2")
+        else:
+            raise ValueError("Error: allowed values for vaccination_term are only 'term_1' or 'term_2'!")
     else:
-        particle_addr = os.path.join(ROOT, ABC_output_dir)
+        if vaccination_term == "term_1":
+            particle_addr = os.path.join(ROOT, ABC_output_dir)
+        elif vaccination_term == "term_2":
+            particle_addr = os.path.join(ROOT, ABC_output_dir + " term 2")
+        else:
+            raise ValueError("Error: allowed values for vaccination_term are only 'term_1' or 'term_2'!")
     
+    if K_beta != 0:
+        particle_addr += f" K = {K_beta}"
     
     # This file uses 2 rng's
     # rng is used to run the simulation itself with the seeds coming from the initial ABC
@@ -153,7 +166,7 @@ def individual_part_phi_calc(idx, part, run_seed, phi_seeds, params, part_vars, 
             rng = np.random.default_rng(run_seed)
 
             # Run simulation
-            prev, R0_series, inc, vacc_post_inf = sim.main(params_run, states, incidences, rng, new_phis = True, laiv_ages = laiv_ages)
+            prev, R0_series, R0_high_series, inc, vacc_post_inf = sim.main(params_run, states, incidences, rng, new_phis = True, laiv_ages = laiv_ages)
             
             inf_from_unvacc = sum(np.sum(inc[c][laiv_idx, :]) for c in ["I_S0", "I_S1"])
             inf_from_vacc = sum(np.sum(inc[c][laiv_idx, :]) for c in ["I_V0", "I_V1"])

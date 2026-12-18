@@ -14,20 +14,34 @@ from tqdm import tqdm
 import time
 import json
 
-ABC_output_results = True                                                       # Suppress outputting figures and dataframes for ABC (if False) for quicker runs
+ABC_output_results = True                                                       # Suppress outputting figures and dataframes for ABC (if False) for testing purposes
 
 def classic_abc(config):
     
-    parallel, nr_cores, vaccination_term, K_beta, nr_particles, ROOT, ABC_output_dir, nr_runs_per_part, accept_perc = \
-        itemgetter("paral", "nr_cores", "vaccination_term", "K_beta", "nr_particles", "ROOT", "ABC_output_dir", "nr_runs_per_part", "accept_perc")(config)
+    parallel, nr_cores, vaccination_term, K_beta, nr_particles, ROOT, ABC_output_dir, nr_runs_per_part, accept_perc, output_figs = \
+        itemgetter("paral", "nr_cores", "vaccination_term", "K_beta", "nr_particles", "ROOT", "ABC_output_dir", "nr_runs_per_part", "accept_perc", "output_figs")(config)
     
     if ROOT == "default":
         current_dir = os.path.dirname(os.path.abspath(__file__))
         project_dir = os.path.dirname(current_dir)
-        fig_folder_path = os.path.join(project_dir, ABC_output_dir)
+        
+        if vaccination_term == "term_1":
+            fig_folder_path = os.path.join(project_dir, ABC_output_dir)
+        elif vaccination_term == "term_2":
+            fig_folder_path = os.path.join(project_dir, ABC_output_dir + " term 2")
+        else:
+            raise ValueError("Error: allowed values for vaccination_term are only 'term_1' or 'term_2'!")
     else:
-        fig_folder_path = os.path.join(ROOT, ABC_output_dir)
+        if vaccination_term == "term_1":
+            fig_folder_path = os.path.join(ROOT, ABC_output_dir)
+        elif vaccination_term == "term_2":
+            fig_folder_path = os.path.join(ROOT, ABC_output_dir + " term 2")
+        else:
+            raise ValueError("Error: allowed values for vaccination_term are only 'term_1' or 'term_2'!")
     
+    if K_beta != 0:
+        fig_folder_path += f" K = {K_beta}"
+
     os.makedirs(fig_folder_path, exist_ok=True)    
     
     # ranges for acceptance
@@ -116,6 +130,7 @@ def classic_abc(config):
         list_vacc_post_inf = []
         list_R0_acc = []
         list_R0_rej = []
+        list_R0_high_acc = []
         
         # the [0] in the lines below is to select only the first run for each particle even for multi-run simulations
         for res in results_list:
@@ -128,6 +143,7 @@ def classic_abc(config):
             if res["accepted_part"]:
                 list_accepted_particles.append(res["idx"])
                 list_R0_acc.append(res["R0"][0])
+                list_R0_high_acc.append(res["R0_high"][0])
             else:
                 list_R0_rej.append(res["R0"][0])
 
@@ -139,6 +155,9 @@ def classic_abc(config):
         
         acc_R0_df = pd.DataFrame(list_R0_acc, columns= ["R0"], index = list_accepted_particles)
         acc_R0_df.to_csv(os.path.join(fig_folder_path, "list_R0_acc.csv"), index=True)
+        
+        acc_R0_high_df = pd.DataFrame(list_R0_high_acc, columns= ["R0"], index = list_accepted_particles)
+        acc_R0_high_df.to_csv(os.path.join(fig_folder_path, "list_R0_high_acc.csv"), index=True)
         
         rej_R0_df = pd.DataFrame(list_R0_rej, columns= ["R0"])
         rej_R0_df.to_csv(os.path.join(fig_folder_path, "list_R0_rej.csv"))
@@ -155,14 +174,14 @@ def classic_abc(config):
         acc_inf_inc_df = pd.DataFrame(inf_inc_accepted)
         acc_inf_inc_df.to_csv(os.path.join(fig_folder_path, "acc_inf_inc.csv"), index=False)
 
-        fig_spag_plot = True
-        fig_corr_accepted_particles = True
-        fig_inf_per_comp_for_age_groups = True
-        VE_plots = True
+        fig_spag_plot = output_figs
+        fig_corr_accepted_particles = output_figs
+        fig_inf_per_comp_for_age_groups = output_figs
+        VE_plots = output_figs
         VE_comparison_plot = False
-        boxplot_vacc_post_inf = True
-        R0_plot = True
-        three_panel_plot = True
+        boxplot_vacc_post_inf = output_figs
+        R0_plot = output_figs
+        three_panel_plot = output_figs
         
         plt_crt.outputs(list_prev, list_inc, list_AR, list_VE, list_VE_alt, params, list_accepted_particles, list_vacc_post_inf, peak_time_range, 
                         AR_range, VE_range, sample_array, sample_keys, fig_spag_plot, fig_inf_per_comp_for_age_groups, VE_comparison_plot,
@@ -248,9 +267,9 @@ def update_params(params, particle, keys, it = None):
 # -----------------------------
 def simulate_model(params, states, incidences, rng):
     
-    prevs, R0_series, incidences, vacc_post_inf = sim.main(params, states, incidences, rng)
+    prevs, R0_series, R0_high_series, incidences, vacc_post_inf = sim.main(params, states, incidences, rng)
     
-    return prevs, R0_series, incidences, vacc_post_inf
+    return prevs, R0_series, R0_high_series, incidences, vacc_post_inf
 
 # -----------------------------
 # 4) SUMMARY STATISTICS
@@ -329,6 +348,7 @@ def run_particle(idx, particle, seed_list, common_var_all_runs, parallel, accept
     prev_list = []
     inc_list = []
     R0_list = []
+    R0_high_list = []
     vacc_post_inf_list = []
     
     params_run = copy.deepcopy(params)
@@ -347,7 +367,7 @@ def run_particle(idx, particle, seed_list, common_var_all_runs, parallel, accept
         incidences = {k: v.copy() for k, v in empty_states.items() if k not in {"S1"}}
     
         # Run simulation
-        prevalences, R0_series, incidences, vacc_post_inf = simulate_model(params_run, states, incidences, rng)
+        prevalences, R0_series, R0_high_series, incidences, vacc_post_inf = simulate_model(params_run, states, incidences, rng)
     
         # Compute summary statistics & acceptance
         accepted, AR, VE, VE_alt = compute_summary(prevalences, incidences, params_run, peak_time_range, AR_range, VE_range, vacc_post_inf)
@@ -359,6 +379,7 @@ def run_particle(idx, particle, seed_list, common_var_all_runs, parallel, accept
         prev_list.append(prevalences)
         inc_list.append(incidences)
         R0_list.append(R0_series[0][0])
+        R0_high_list.append(R0_high_series[0][0])
         vacc_post_inf_list.append(vacc_post_inf)
         
         nr_rejected = acc_list.count(False)
@@ -382,6 +403,7 @@ def run_particle(idx, particle, seed_list, common_var_all_runs, parallel, accept
         "VE": VE_list,
         "VE_alt": VE_alt_list,
         "R0": R0_list,
+        "R0_high": R0_high_list,
         "accepted_part": accepted_part
     }
 
