@@ -93,5 +93,19 @@ After installing the Python dependencies and reviewing config.json, run these co
    python python/forward_proj.py
    ```
 
-Instructions for the remaining pipeline steps will be added as those steps are finalised.
+3. Once the forward projections with the default values have been run, steps 1 and 2 need to be run four more times in order to have all the necessary runs to produce all the figures in the paper:
+  - change vaccination_term to `"term_2"` and rerun steps 1 and 2
+  - change vaccination_term back to `"term_1"` and set K_beta to `2` and rerun steps 1 and 2
+  - set K_beta to `5` and rerun steps 1 and 2
+  - set K_beta to `100` and rerun steps 1 and 2
+
+4. Run the post processing in R
+   ```bash
+   Rscript R_code/post_python_processing.R
+   ```
+
+5. Finally, run the R code to produce all the figures
+   ```bash
+   Rscript R_code/final_figures.R
+   ```
 
