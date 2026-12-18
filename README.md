@@ -13,12 +13,7 @@ The code was tested with the following versions.
 ### Python packages
 
 The Python package versions used in the analyses are listed in
-R package dependencies and their versions are recorded in renv.lock.
-
-To restore the R environment, run the following commands in R from the root directory of the repository:
-
-install.packages("renv")
-renv::restore()
+[requirements.txt](requirements.txt).
 
 With your Python environment activated, run the following command from
 the repository root:
@@ -29,7 +24,12 @@ python -m pip install -r requirements.txt
 
 ### R packages
 
-- [Add required R packages and versions]
+R package dependencies and their versions are recorded in renv.lock.
+
+To restore the R environment, run the following commands in R from the root directory of the repository:
+
+install.packages("renv")
+renv::restore()
 
 ## Repository structure
 
