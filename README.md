@@ -66,7 +66,9 @@ Before running the scripts, edit `config.json` in the repository root as needed.
 | `ROOT` | Root directory for outputs. Use `"default"` to save outputs under the repository root, or specify a directory path. Subsequent steps read intermediate outputs from this location. | `"default"` |
 | `ABC_output_dir` | Name of the directory where the ABC outputs are saved. | `"ABC outputs"` |
 | `nr_proj_per_part` | Number of forward projection runs for each accepted particle. | `50` |
+| `output_figs` | Set to `false` to supress outputting figures to speed up runs if figures are not needed`. | `true` |
 | `Forw_proj_output_dir` | Name of the directory where the forward projection outputs are saved. | `"Forward projection"` |
+| `R_output_dir` | Name of the directory where the outputs of the R code are saved. | `"R outputs"` |
 
 For example, with `nr_runs_per_part` set to `10` and `accept_perc` set to `0.9`, a particle is accepted if at least 9 of its 10 simulation runs meet the acceptance criteria.
 
